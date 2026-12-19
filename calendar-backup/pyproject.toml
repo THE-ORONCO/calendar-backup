@@ -1,0 +1,18 @@
+# Only for running the tests on your PC. The server doesn't use this file.
+[project]
+name = "calendar-backup"
+version = "0"
+requires-python = ">=3.13"
+
+[dependency-groups]
+dev = ["pytest"]
+
+# "uv sync" links app/ into .venv, so that editors and tests find its modules.
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+only-include = ["app"]
+sources = ["app"]
+dev-mode-dirs = ["app"]

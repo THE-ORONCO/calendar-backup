@@ -1,0 +1,31 @@
+# Replace POOL with the name of your TrueNAS pool (three times).
+services:
+  calendar-backup:
+    image: docker.io/library/python:3.13
+    container_name: calendar-backup
+    restart: unless-stopped
+    user: "568:568"   # the built-in "apps" user on TrueNAS
+    environment:
+      TZ: Europe/Berlin
+      HOME: /tmp
+      INTERVAL_MINUTES: "15"
+      VDIRSYNCER_CONFIG: /app/vdirsyncer.conf
+    volumes:
+      - /mnt/POOL/calendar-backup/app:/app:ro
+      - /mnt/POOL/calendar-backup/secrets:/secrets:ro
+      - /mnt/POOL/calendar-backup/data:/data
+    command:
+      - sh
+      - -c
+      - |
+        set -e
+        if [ ! -x /data/venv/bin/vdirsyncer ]; then
+          python -m venv --clear /data/venv
+          /data/venv/bin/pip install --no-cache-dir vdirsyncer==0.21.0
+        fi
+        exec /data/venv/bin/python /app/calbackup.py loop
+    healthcheck:
+      # unhealthy if the last successful backup is more than an hour old
+      test: ["CMD-SHELL", "find /data/last-success -mmin -60 | grep -q ."]
+      interval: 5m
+      start_period: 10m
